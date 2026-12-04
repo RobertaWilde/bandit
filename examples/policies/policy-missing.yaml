@@ -1,0 +1,16 @@
+# Negative fixture: an intentionally incomplete mapping.
+#
+# Only the five high-risk rules are mapped. Scanning
+# ../policy_demo/gate_sample.py also produces B101, B105, B403 and B404,
+# which are absent here. Bandit must fail with exit code 2 and list the
+# missing rule IDs instead of silently assigning a default severity.
+
+name: team-incomplete
+description: Intentionally missing mappings for the negative acceptance case.
+gate_severity: MEDIUM
+mapping:
+  B301: HIGH
+  B307: HIGH
+  B324: HIGH
+  B506: HIGH
+  B602: HIGH

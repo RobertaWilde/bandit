@@ -1,0 +1,28 @@
+# Custom severity baseline for the Bandit policy-gate acceptance demo.
+#
+# This file is the team's *current* mapping (the baseline that mapping
+# changes are previewed against).  For the demo fixture
+# ../policy_demo/gate_sample.py it mirrors Bandit's built-in ratings and
+# uses a MEDIUM gate (the same threshold as `bandit -ll`):
+#   blocking under this baseline: B301, B307, B506, B324, B602 (5 findings)
+#
+# A policy maps rule IDs (Bxxx) or test names to LOW/MEDIUM/HIGH.
+# Every rule that produces a finding MUST be present; a missing mapping is
+# a fatal error (exit code 2), never a silent default severity.
+
+name: team-baseline
+description: >-
+  Team baseline policy aligned with Bandit's built-in rule severities for
+  the acceptance fixture. Used as the comparison baseline for change
+  previews.
+gate_severity: MEDIUM
+mapping:
+  B101: LOW          # assert_used (built-in LOW)
+  B105: LOW          # hardcoded_password_string (built-in LOW)
+  B301: MEDIUM       # pickle blacklist call (built-in MEDIUM)
+  B307: MEDIUM       # eval blacklist call (built-in MEDIUM)
+  B324: HIGH         # hashlib insecure functions, MD5 (built-in HIGH)
+  B403: LOW          # import pickle blacklist entry (built-in LOW)
+  B404: LOW          # import subprocess blacklist entry (built-in LOW)
+  B506: MEDIUM       # yaml_load (built-in MEDIUM)
+  B602: HIGH         # subprocess shell=True with dynamic command (HIGH)

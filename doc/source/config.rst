@@ -291,6 +291,17 @@ The specific content of the configuration block is determined by the plugin
 test itself. See the `plugin test list`_ for complete information on
 configuring each one.
 
+Severity Policies
+-----------------
+
+A team severity policy maps rule IDs (for example ``B602``) to the
+severity the team's gate should enforce, optionally with a custom baseline
+and mapping-change impact preview.  It can be supplied as a separate file
+via ``bandit --policy team-policy.yaml`` or embedded in this config with the
+``severity_policy`` / ``severity_policy_file`` keys.  Missing mappings for
+rules that fire are fatal errors rather than falling back to plugin
+defaults.  See :doc:`policy` for the full format and acceptance matrix.
+
 
 .. _YAML: https://yaml.org/
 .. _plugin test list: plugins/index.html

@@ -1,0 +1,26 @@
+# Policy set 2/3: balanced team gate (recommended starting point).
+#
+# Gate threshold MEDIUM => only findings mapped to MEDIUM/HIGH block.
+# On ../policy_demo/gate_sample.py seven of nine findings block:
+#   blocked:   B105, B301, B307, B324, B403, B506, B602
+#   reported:  B101 (LOW), B404 (LOW) -- visible in the report but do
+#              not fail the gate.
+#
+# Compared with team-baseline.yaml this raises B105 and B403 from LOW to
+# MEDIUM and B301/B307/B506 from MEDIUM to HIGH; the impact preview shows
+# exactly the two newly blocking findings (B105, B403) at the same
+# MEDIUM gate.
+
+name: team-balanced
+description: Balanced policy blocking medium-and-above policy severities.
+gate_severity: MEDIUM
+mapping:
+  B101: LOW
+  B105: MEDIUM
+  B301: HIGH
+  B307: HIGH
+  B324: HIGH
+  B403: MEDIUM
+  B404: LOW
+  B506: HIGH
+  B602: HIGH

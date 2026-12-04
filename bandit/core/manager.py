@@ -67,6 +67,7 @@ class BanditManager:
         self.skipped = []
         self.results = []
         self.baseline = []
+        self.severity_policy = None
         self.agg_type = agg_type
         self.metrics = metrics.Metrics()
         self.b_ts = b_test_set.BanditTestSet(config, profile)
@@ -86,6 +87,17 @@ class BanditManager:
         self, sev_level=b_constants.LOW, conf_level=b_constants.LOW
     ):
         return self.filter_results(sev_level, conf_level)
+
+    def apply_severity_policy(self, policy):
+        """Remap result severities according to a team severity policy.
+
+        Raises :class:`bandit.core.policy.MissingSeverityMapping` when any
+        result comes from a rule without an explicit mapping (fail-closed).
+        """
+        from bandit.core import policy as b_policy
+
+        self.severity_policy = policy
+        return b_policy.apply_policy_to_results(policy, self.results)
 
     def populate_baseline(self, data):
         """Populate a baseline set of issues from a JSON report

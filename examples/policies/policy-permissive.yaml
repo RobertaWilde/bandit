@@ -1,0 +1,24 @@
+# Policy set 3/3: permissive / report-only team gate.
+#
+# Gate threshold HIGH while every demo rule is mapped to LOW => no finding
+# crosses the gate, so Bandit exits 0 even though all nine findings are
+# still reported with their policy severity LOW. This models a team that has
+# consciously moved these rules to advisory status while keeping full
+# visibility in reports.
+#
+# This is not a default fallback: every fired rule is still explicitly
+# mapped; an unmapped rule would still abort with exit code 2.
+
+name: team-permissive
+description: Report-only policy; all mapped rules are advisory LOW.
+gate_severity: HIGH
+mapping:
+  B101: LOW
+  B105: LOW
+  B301: LOW
+  B307: LOW
+  B324: LOW
+  B403: LOW
+  B404: LOW
+  B506: LOW
+  B602: LOW

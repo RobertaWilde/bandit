@@ -1,0 +1,43 @@
+Bandit policy-gate acceptance
+root     : /home/dev/feedback/uid66760
+bandit   : /home/dev/feedback/uid66760/.venv/bin/bandit (bandit 0.0.1.dev1521)
+fixture  : /home/dev/feedback/uid66760/examples/policy_demo/gate_sample.py
+workdir  : /tmp/bandit-policy-accept.QYkpc2
+
+== policy set: strict ==
+  [PASS] strict: exit code 1 (expected 1)
+  [CHECK] blocked set matches: ['B101', 'B105', 'B301', 'B307', 'B324', 'B403', 'B404', 'B506', 'B602']
+  [PASS] strict: blocked rule set matches expectation
+
+== policy set: balanced ==
+  [PASS] balanced: exit code 1 (expected 1)
+  [CHECK] blocked set matches: ['B105', 'B301', 'B307', 'B324', 'B403', 'B506', 'B602']
+  [PASS] balanced: blocked rule set matches expectation
+
+== policy set: permissive ==
+  [PASS] permissive: exit code 0 (expected 0)
+  [CHECK] blocked set matches: []
+  [PASS] permissive: blocked rule set matches expectation
+
+== negative: missing mapping must error ==
+  [PASS] policy-missing: exit code 2
+  [PASS] policy-missing: error names B101
+  [PASS] policy-missing: error names B105
+  [PASS] policy-missing: error names B403
+  [PASS] policy-missing: error names B404
+  [PASS] policy-missing: explicitly refuses default severity
+
+== impact preview: team-baseline -> balanced ==
+  [PASS] preview: exit code 0
+  [PASS] preview output contains: baseline 5 blocking finding(s) -> candidate 7 blocking finding(s)
+  [PASS] preview output contains: 2 newly blocking
+  [PASS] preview output contains: NEWLY BLOCKING
+  [PASS] preview output contains: B105
+  [PASS] preview output contains: B403
+
+== summary ==
+passed checks: 18
+failed checks: 0
+full log    : /home/dev/feedback/uid66760/artifacts/policy-acceptance.log
+temp reports: /tmp/bandit-policy-accept.QYkpc2
+ACCEPTANCE RESULT: PASS

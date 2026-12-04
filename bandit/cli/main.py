@@ -5,6 +5,7 @@
 """Bandit is a tool designed to find common security issues in Python code."""
 import argparse
 import fnmatch
+import json
 import logging
 import os
 import sys
@@ -14,10 +15,48 @@ import bandit
 from bandit.core import config as b_config
 from bandit.core import constants
 from bandit.core import manager as b_manager
+from bandit.core import policy as b_policy
 from bandit.core import utils
 
 BASE_CONFIG = "bandit.yaml"
 LOG = logging.getLogger()
+
+
+def _severity_option_explicit(argv):
+    """Whether a severity threshold was passed on the command line.
+
+    The policy gate only takes over the default severity threshold when the
+    user did not explicitly supply ``-l``/``--level``/``--severity-level``.
+    """
+    for token in argv:
+        if token in ("-l", "--level", "--severity-level"):
+            return True
+        if token.startswith("--severity-level=") or token.startswith(
+            "--level="
+        ):
+            return True
+        if (
+            token.startswith("-")
+            and not token.startswith("--")
+            and "l" in token[1:]
+        ):
+            return True
+    return False
+
+
+def _effective_severity_level(args, policy, argv):
+    """Resolve the severity threshold used for filtering and the exit gate."""
+    if policy is not None and not _severity_option_explicit(argv):
+        return constants.RANKING[b_policy.gate_rank(policy.gate_severity)]
+    raw = args.severity
+    if isinstance(raw, str):
+        if raw.isdigit():
+            index = max(0, min(int(raw) - 1, len(constants.RANKING) - 1))
+            return constants.RANKING[index]
+        upper = raw.strip().upper()
+        if upper in constants.RANKING:
+            return upper
+    return constants.RANKING[raw - 1]
 
 
 def _init_logger(log_level=logging.INFO, log_format=None):
@@ -358,6 +397,39 @@ def main():
         "(only JSON-formatted files are accepted)",
     )
     parser.add_argument(
+        "--policy",
+        "--severity-policy",
+        "--severity-map",
+        dest="policy_file",
+        action="store",
+        default=None,
+        help="path to a team severity policy file (YAML/JSON/TOML) mapping "
+        "rule IDs such as B602 to policy severity levels "
+        "(LOW/MEDIUM/HIGH). Findings are re-rated with the mapped "
+        "severity before gating; any rule that fires but has no mapping is "
+        "a fatal error instead of using the plugin default.",
+    )
+    parser.add_argument(
+        "--policy-baseline",
+        "--severity-baseline",
+        "--mapping-baseline",
+        dest="policy_baseline_file",
+        action="store",
+        default=None,
+        help="path to the previous/custom baseline policy mapping to "
+        "compare against when using --preview-policy.",
+    )
+    parser.add_argument(
+        "--preview-policy",
+        "--preview-mapping",
+        dest="preview_policy",
+        action="store_true",
+        default=False,
+        help="preview the gate impact of the configured policy mapping "
+        "(optionally compared with --policy-baseline) without writing the "
+        "normal report. Use -f json for a machine-readable preview.",
+    )
+    parser.add_argument(
         "--ini",
         dest="ini_path",
         action="store",
@@ -597,6 +669,28 @@ def main():
             "path of a baseline report",
         )
 
+        args.policy_file = _log_option_source(
+            parser.get_default("policy_file"),
+            args.policy_file,
+            ini_options.get("policy")
+            or ini_options.get("severity-policy")
+            or ini_options.get("severity-map"),
+            "severity policy file",
+        )
+
+        args.policy_baseline_file = _log_option_source(
+            parser.get_default("policy_baseline_file"),
+            args.policy_baseline_file,
+            ini_options.get("policy-baseline")
+            or ini_options.get("severity-baseline"),
+            "severity policy baseline file",
+        )
+
+        if not args.preview_policy and ini_options.get("preview-policy"):
+            args.preview_policy = str(
+                ini_options.get("preview-policy")
+            ).strip().lower() in ("1", "true", "yes", "on")
+
     try:
         b_conf = b_config.BanditConfig(config_file=args.config_file)
     except utils.ConfigError as e:
@@ -637,6 +731,27 @@ def main():
         ignore_nosec=args.ignore_nosec,
     )
 
+    # Load the team severity policy: an explicit CLI file wins, otherwise
+    # look for 'severity_policy' / 'severity_policy_file' in the Bandit
+    # config.  No policy configured -> legacy behaviour unchanged.
+    try:
+        if args.policy_file:
+            policy = b_policy.load_policy_file(args.policy_file)
+        else:
+            policy = b_policy.policy_from_bandit_config(b_conf)
+    except b_policy.PolicyError as exc:
+        LOG.error("%s", exc)
+        sys.exit(2)
+
+    if policy is not None:
+        policy_label = policy.name or policy.source or "<inline policy>"
+        LOG.info(
+            "using severity policy '%s': %d rule mapping(s), gate=%s",
+            policy_label,
+            len(policy.mapping),
+            policy.gate_severity,
+        )
+
     if args.baseline is not None:
         try:
             with open(args.baseline) as bl:
@@ -676,12 +791,70 @@ def main():
     LOG.debug(b_mgr.b_ma)
     LOG.debug(b_mgr.metrics)
 
-    # trigger output of results by Bandit Manager
-    sev_level = constants.RANKING[args.severity - 1]
     conf_level = constants.RANKING[args.confidence - 1]
+
+    # Mapping-change impact preview: evaluate the scanned findings against
+    # the candidate policy and an optional custom baseline policy (or the
+    # plugin's native severities).  This mode never rewrites results and
+    # never emits the regular report.
+    if args.preview_policy or args.policy_baseline_file:
+        if policy is None:
+            LOG.error(
+                "Policy preview requires a policy: pass --policy FILE or "
+                "configure 'severity_policy' in the Bandit config."
+            )
+            sys.exit(2)
+        try:
+            baseline_policy = (
+                b_policy.load_policy_file(args.policy_baseline_file)
+                if args.policy_baseline_file
+                else None
+            )
+        except b_policy.PolicyError as exc:
+            LOG.error("%s", exc)
+            sys.exit(2)
+
+        report = b_policy.build_impact_report(
+            b_mgr.results, policy, baseline_policy
+        )
+        if args.output_format == "json":
+            preview_output = json.dumps(
+                report.as_dict(), indent=2, ensure_ascii=False
+            )
+        else:
+            preview_output = report.render_text()
+        args.output_file.write(preview_output + "\n")
+        args.output_file.flush()
+        if report.has_missing_mappings:
+            LOG.error(
+                "Policy preview found rules without a mapping; refusing to "
+                "continue with a default severity."
+            )
+            sys.exit(2)
+        sys.exit(0)
+
+    # Apply the rule -> policy severity mapping (fail-closed: any finding
+    # from an unmapped rule aborts with exit code 2).
+    if policy is not None:
+        try:
+            b_mgr.apply_severity_policy(policy)
+        except b_policy.MissingSeverityMapping as exc:
+            LOG.error("%s", exc)
+            sys.exit(2)
+
+    # The report filter follows the explicit CLI severity selection (default
+    # UNDEFINED -> every finding is shown).  The exit gate additionally uses
+    # the policy's gate threshold when no CLI severity was given, so a
+    # policy re-rating changes blocking without hiding advisory findings
+    # from the report.  Without a policy both thresholds are identical to
+    # the historical `-l` behaviour.
+    report_sev_level = _effective_severity_level(args, None, sys.argv[1:])
+    gate_sev_level = _effective_severity_level(args, policy, sys.argv[1:])
+
+    # trigger output of results by Bandit Manager
     b_mgr.output_results(
         args.context_lines,
-        sev_level,
+        report_sev_level,
         conf_level,
         args.output_file,
         args.output_format,
@@ -689,7 +862,8 @@ def main():
     )
 
     if (
-        b_mgr.results_count(sev_filter=sev_level, conf_filter=conf_level) > 0
+        b_mgr.results_count(sev_filter=gate_sev_level, conf_filter=conf_level)
+        > 0
         and not args.exit_zero
     ):
         sys.exit(1)

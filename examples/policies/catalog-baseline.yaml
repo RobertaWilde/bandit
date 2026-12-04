@@ -1,0 +1,88 @@
+# Bandit severity policy baseline
+# Maps every registered rule ID to a policy severity (LOW/MEDIUM/HIGH).
+# 'gate_severity' is the threshold at/above which findings block the gate.
+# Run 'bandit --policy <this file> <target>' to enforce it; any rule
+# that fires but is absent from 'mapping' is a hard error.
+# Note: severities for dynamically-rated rules are a static best-effort seed.
+name: team-catalog-baseline
+gate_severity: MEDIUM
+description: Auto-generated custom severity baseline seeded from Bandit's built-in
+  rule ratings. Adjust levels for your team's gate.
+mapping:
+  B001: MEDIUM
+  B101: LOW
+  B102: MEDIUM
+  B103: MEDIUM
+  B104: MEDIUM
+  B105: LOW
+  B106: LOW
+  B107: LOW
+  B108: MEDIUM
+  B110: LOW
+  B112: LOW
+  B113: MEDIUM
+  B201: HIGH
+  B202: HIGH
+  B301: MEDIUM
+  B302: MEDIUM
+  B303: MEDIUM
+  B304: HIGH
+  B305: MEDIUM
+  B306: MEDIUM
+  B307: MEDIUM
+  B308: MEDIUM
+  B310: MEDIUM
+  B311: LOW
+  B312: HIGH
+  B313: MEDIUM
+  B314: MEDIUM
+  B315: MEDIUM
+  B316: MEDIUM
+  B317: MEDIUM
+  B318: MEDIUM
+  B319: MEDIUM
+  B321: HIGH
+  B323: MEDIUM
+  B324: HIGH
+  B401: HIGH
+  B402: HIGH
+  B403: LOW
+  B404: LOW
+  B405: LOW
+  B406: LOW
+  B407: LOW
+  B408: LOW
+  B409: LOW
+  B411: HIGH
+  B412: HIGH
+  B413: HIGH
+  B415: HIGH
+  B501: HIGH
+  B502: HIGH
+  B503: MEDIUM
+  B504: LOW
+  B505: MEDIUM
+  B506: MEDIUM
+  B507: HIGH
+  B508: MEDIUM
+  B509: MEDIUM
+  B601: MEDIUM
+  B602: HIGH
+  B603: LOW
+  B604: MEDIUM
+  B605: HIGH
+  B606: LOW
+  B607: LOW
+  B608: MEDIUM
+  B609: HIGH
+  B610: MEDIUM
+  B611: MEDIUM
+  B612: MEDIUM
+  B613: HIGH
+  B614: MEDIUM
+  B615: MEDIUM
+  B701: HIGH
+  B702: MEDIUM
+  B703: MEDIUM
+  B704: MEDIUM
+
