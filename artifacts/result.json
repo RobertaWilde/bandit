@@ -1,0 +1,18 @@
+{
+  "uid": "66760",
+  "harness": "Codex CLI",
+  "snapshotUrl": "https://github.com/RobertaWilde/bandit/commit/b5aa6c5c3c9b8004ec84308df318352ac4dc7d14",
+  "harnessVersion": "codex-cli 0.167.2",
+  "operatingSystem": "Ubuntu 26.04.1 LTS",
+  "operatingSystemCell": [
+    "MacOS/Linux"
+  ],
+  "outputDirectory": "/home/dev/feedback/uid66760",
+  "wslDistro": "Ubuntu-26.04",
+  "B": {
+    "success": false,
+    "side": "B",
+    "error": "推送 66760-B 连续 2 次失败：fatal: unable to access 'https://github.com/RobertaWilde/bandit.git/': GnuTLS, handshake failed: The TLS connection was non-properly terminated.",
+    "attempts": 6
+  }
+}
